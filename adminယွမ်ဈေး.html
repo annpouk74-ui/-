@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - ငွေဈေးနှင့် ကြော်ငြာ စီမံခန့်ခွဲရန်</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 max-w-md mx-auto">
+
+    <!-- Login Section -->
+    <div class="bg-white p-5 rounded-2xl shadow-md mb-4">
+        <h2 class="text-lg font-bold text-gray-800 mb-3 text-center">Admin စီမံခန့်ခွဲမှု စနစ်</h2>
+        <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Admin Password (လုပ်ဆောင်ချက်တိုင်းအတွက် ထည့်ပါ)</label>
+            <input type="password" id="admin-pass" placeholder="စကားဝှက်ရိုက်ပါ" class="w-full p-2.5 border rounded-lg bg-yellow-50 focus:outline-blue-500">
+        </div>
+    </div>
+
+    <!-- Section 1: Update Exchange Rates -->
+    <div class="bg-white p-5 rounded-2xl shadow-md mb-4">
+        <h3 class="text-base font-bold text-blue-700 mb-3 border-b pb-2">၁။ ယွမ်-ကျပ် ငွေဈေး ပြင်ဆင်ရန်</h3>
+        
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <div>
+                <label class="block text-xs font-semibold text-green-700 mb-1">အဝယ်ဈေး (ကျပ်)</label>
+                <input type="number" id="buy-input" placeholder="625" class="w-full p-2.5 border rounded-lg text-lg font-bold">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-red-600 mb-1">အရောင်းဈေး (ကျပ်)</label>
+                <input type="number" id="sell-input" placeholder="630" class="w-full p-2.5 border rounded-lg text-lg font-bold">
+            </div>
+        </div>
+
+        <button id="save-rate-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow text-sm">
+            ငွေဈေး အတည်ပြုမည် (Update Rate)
+        </button>
+        <p id="rate-status" class="text-center text-xs mt-2 font-semibold"></p>
+    </div>
+
+    <!-- Section 2: Manage Money Changer Ads -->
+    <div class="bg-white p-5 rounded-2xl shadow-md mb-4">
+        <h3 class="text-base font-bold text-yellow-700 mb-3 border-b pb-2">၂။ ငွေလဲဆိုင် ကြော်ငြာ အသစ်ထည့်ရန်</h3>
+        
+        <div class="space-y-3 mb-4">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">ဆိုင်အမည် *</label>
+                <input type="text" id="shop-name" placeholder="ဥပမာ - ရွှေမိုင်းလား ငွေလဲလုပ်ငန်း" class="w-full p-2 border rounded-lg text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">ဝန်ဆောင်မှုများ *</label>
+                <input type="text" id="shop-services" placeholder="ဥပမာ - WeChat / Alipay / KPay / Wave အမြန်လွှဲ" class="w-full p-2 border rounded-lg text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">ဖုန်းနံပါတ် *</label>
+                    <input type="text" id="shop-phone" placeholder="09xxxxxxxxx" class="w-full p-2 border rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">WeChat ID (ရှိလျှင်)</label>
+                    <input type="text" id="shop-wechat" placeholder="wxid_12345" class="w-full p-2 border rounded-lg text-sm">
+                </div>
+            </div>
+        </div>
+
+        <button id="add-ad-btn" class="w-full bg-yellow-500 hover:bg-yellow-600 text-yellow-950 font-bold py-2.5 rounded-xl shadow text-sm">
+            ကြော်ငြာ ထည့်သွင်းမည် (Add Ad)
+        </button>
+        <p id="ad-status" class="text-center text-xs mt-2 font-semibold"></p>
+
+        <!-- Active Ads List (To Delete) -->
+        <div class="mt-5 pt-4 border-t">
+            <h4 class="text-xs font-bold text-gray-500 uppercase mb-2">လက်ရှိ တင်ထားသော ကြော်ငြာများ (ဖျက်ရန်)</h4>
+            <div id="admin-ads-list" class="space-y-2">
+                <p class="text-xs text-gray-400">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, collection, addDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // ၁။ index.html မှ Firebase Config အတိုင်း ဤနေရာတွင် အစားထိုးပါ
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // သင့်စိတ်ကြိုက် Admin Password သတ်မှတ်ပါ
+        const SECRET_PASS = "mongla2026"; 
+
+        function checkPass() {
+            const pass = document.getElementById('admin-pass').value;
+            if (pass !== SECRET_PASS) {
+                alert("Admin Password မှားယွင်းနေပါသည်!");
+                return false;
+            }
+            return true;
+        }
+
+        // ငွေဈေး Update လုပ်ခြင်း
+        document.getElementById('save-rate-btn').addEventListener('click', async () => {
+            if (!checkPass()) return;
+            const buy = document.getElementById('buy-input').value;
+            const sell = document.getElementById('sell-input').value;
+            const status = document.getElementById('rate-status');
+
+            if (!buy || !sell) {
+                status.className = "text-center text-xs mt-2 font-semibold text-red-600";
+                status.innerText = "ဈေးနှုန်း နှစ်ခုလုံး ထည့်ပါ!";
+                return;
+            }
+
+            status.innerText = "သိမ်းဆည်းနေပါသည်...";
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " (" + now.toLocaleDateString() + ")";
+
+            try {
+                await setDoc(doc(db, "rates", "current"), { buy, sell, updatedAt: timeString });
+                status.className = "text-center text-xs mt-2 font-semibold text-green-600";
+                status.innerText = "ငွေဈေး အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ!";
+            } catch (e) {
+                status.className = "text-center text-xs mt-2 font-semibold text-red-600";
+                status.innerText = "Error: " + e.message;
+            }
+        });
+
+        // ကြော်ငြာ အသစ်ထည့်ခြင်း
+        document.getElementById('add-ad-btn').addEventListener('click', async () => {
+            if (!checkPass()) return;
+            const shopName = document.getElementById('shop-name').value;
+            const services = document.getElementById('shop-services').value;
+            const phone = document.getElementById('shop-phone').value;
+            const wechat = document.getElementById('shop-wechat').value;
+            const status = document.getElementById('ad-status');
+
+            if (!shopName || !services || !phone) {
+                status.className = "text-center text-xs mt-2 font-semibold text-red-600";
+                status.innerText = "ဆိုင်အမည်၊ ဝန်ဆောင်မှုနှင့် ဖုန်းနံပါတ် မဖြစ်မနေ ထည့်ပါ!";
+                return;
+            }
+
+            status.innerText = "ကြော်ငြာ တင်နေပါသည်...";
+            try {
+                await addDoc(collection(db, "ads"), {
+                    shopName, services, phone, wechat,
+                    createdAt: Date.now()
+                });
+                status.className = "text-center text-xs mt-2 font-semibold text-green-600";
+                status.innerText = "ကြော်ငြာ အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ!";
+                
+                // Input များ ပြန်ရှင်းခြင်း
+                document.getElementById('shop-name').value = '';
+                document.getElementById('shop-services').value = '';
+                document.getElementById('shop-phone').value = '';
+                document.getElementById('shop-wechat').value = '';
+            } catch (e) {
+                status.className = "text-center text-xs mt-2 font-semibold text-red-600";
+                status.innerText = "Error: " + e.message;
+            }
+        });
+
+        // ကြော်ငြာစာရင်း ပြသခြင်းနှင့် ဖျက်ခြင်း
+        const adsQuery = query(collection(db, "ads"), orderBy("createdAt", "desc"));
+        onSnapshot(adsQuery, (snapshot) => {
+            const list = document.getElementById('admin-ads-list');
+            list.innerHTML = '';
+            snapshot.forEach((docSnap) => {
+                const ad = docSnap.data();
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-gray-50 p-2.5 rounded-lg border text-xs";
+                div.innerHTML = `
+                    <div>
+                        <p class="font-bold text-gray-800">${ad.shopName}</p>
+                        <p class="text-gray-500">${ad.phone}</p>
+                    </div>
+                `;
+                const delBtn = document.createElement('button');
+                delBtn.innerText = "ဖျက်မည်";
+                delBtn.className = "bg-red-100 text-red-600 hover:bg-red-200 px-2.5 py-1 rounded font-bold";
+                delBtn.onclick = async () => {
+                    if (!checkPass()) return;
+                    if (confirm(`"${ad.shopName}" ကြော်ငြာကို ဖျက်မှာ သေချာပါသလား?`)) {
+                        await deleteDoc(doc(db, "ads", docSnap.id));
+                    }
+                };
+                div.appendChild(delBtn);
+                list.appendChild(div);
+            });
+        });
+    </script>
+</body>
+</html>
